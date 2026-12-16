@@ -118,14 +118,14 @@ ${p.description?`<p>${esc(p.description)}</p>`:''}${p.admin_note?`<p><b>Admin:</
 <p style="color:var(--mut);font-size:.8rem">${new Date(p.created_at).toLocaleDateString('en-IN')}</p>
 ${can&&c?`<div class="open"><b>${esc(c.contact_name||'Contact')}</b><br><a href="tel:${esc(ph)}">📞 ${esc(c.phone)}</a>${wa?`<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}${c.address?`<br>📍 ${esc(c.address)}`:''}${c.extra?`<br>${esc(c.extra)}`:''}</div>`
  :(own||p.status!=='approved')?'':CLM[p.id]&&CLM[p.id].status==='pending'?`<div class="lock"><p>⏳ Payment sent. Admin is confirming it. Details will open here soon. · பணம் சரிபார்க்கப்படுகிறது</p></div>`:`<div class="lock">${CLM[p.id]&&CLM[p.id].status==='rejected'?`<p style="color:#ff8a8a">❌ Last payment was not accepted${CLM[p.id].admin_note?': '+esc(CLM[p.id].admin_note):''}. Please pay again.</p>`:''}<p class="blur">📞 98•••••••• · 📍 ••••••••</p><button class="pay" data-id="${p.id}">🔓 Pay ₹${fee} via UPI &amp; view details</button><p style="color:var(--mut);font-size:.8rem;margin:6px 0 0">${p.kind==='job'?'Employer phone & address':'Worker phone & address'} · one-time for this post</p></div>`}
-${mineView&&own&&['approved','pending'].includes(p.status)?`<button class="ghost sm cl" data-id="${p.id}" style="margin-top:8px">Close post</button>`:''}${mineView&&own?`<button class="ghost sm ed" data-id="${p.id}" style="margin-top:8px">✏️ Edit</button><button class="ghost sm dr" data-id="${p.id}" style="margin-top:8px">${p.delete_requested_at?'↩ Cancel delete request':'🗑 Request delete'}</button>${p.delete_requested_at?'<p>⏳ Delete request sent to admin.</p>':''}`:''}</div>`}
+${own&&['approved','pending'].includes(p.status)?`<button class="ghost sm cl" data-id="${p.id}" style="margin-top:8px">Close post</button>`:''}${own?`<button class="ghost sm ed" data-id="${p.id}" style="margin-top:8px">✏️ Edit</button><button class="ghost sm dr" data-id="${p.id}" style="margin-top:8px">${p.delete_requested_at?'↩ Cancel delete request':'🗑 Request delete'}</button>${p.delete_requested_at?'<p>⏳ Delete request sent to admin.</p>':''}`:''}</div>`}
 
 function render(){
  if(tab==='mine'){$('mine').innerHTML=POSTS.filter(p=>p.user_id===uid).map(p=>card(p,true)).join('')||'<p class="empty">No posts yet.</p>';
   $('unl').innerHTML=POSTS.filter(p=>UNL.has(p.id)&&p.user_id!==uid).map(p=>card(p)).join('')||'<p class="empty">Nothing unlocked yet.</p>';return}
  if(tab!=='job'&&tab!=='worker')return;
  const q=$('q').value.trim().toLowerCase(),cat=$('cat').value;
- const r=POSTS.filter(p=>p.kind===tab&&(p.status==='approved'||p.user_id===uid&&p.status==='pending')&&(!cat||p.category===cat)&&(!q||(p.title+' '+p.place+' '+p.category+' '+(p.description||'')).toLowerCase().includes(q)));
+ const r=POSTS.filter(p=>p.kind===tab&&(p.status==='approved'||p.user_id===uid)&&(!cat||p.category===cat)&&(!q||(p.title+' '+p.place+' '+p.category+' '+(p.description||'')).toLowerCase().includes(q)));
  $('hint').textContent=tab==='job'?`வேலை வாய்ப்புகள் · phone/address பார்க்க ₹${FEE.job} (UPI)`:`வேலை தேடுபவர்கள் · phone/address பார்க்க ₹${FEE.worker} (UPI)`;
  $('list').innerHTML=r.map(p=>card(p)).join('')||'<p class="empty">Nothing here yet. · இன்னும் எதுவும் இல்லை</p>'}
 
