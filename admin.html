@@ -478,7 +478,7 @@ async function loadJobs(){
  $('jb_s1').textContent='Waiting '+wait;$('jb_s2').textContent='Paid unlocks '+paid.length;
  $('jb_s3').textContent='Collected ₹'+(paid.reduce((n,x)=>n+x.amount_paise,0)/100).toLocaleString('en-IN');
  const bd=$('jbd');bd.textContent=wait>99?'99+':wait;bd.hidden=!wait;
- $('jb_pm').value=JST.pay_mode==='upi'?'upi':'razorpay';$('jb_ui').value=JST.upi_id||'';$('jb_un').value=JST.upi_name||'';$('jb_f1').value=JST.job_fee_job||49;$('jb_f2').value=JST.job_fee_worker||99;jobsRender()}
+ $('jb_pm').value=JST.pay_mode==='razorpay'?'razorpay':'upi';$('jb_ui').value=JST.upi_id||'';$('jb_un').value=JST.upi_name||'';$('jb_f1').value=JST.job_fee_job||49;$('jb_f2').value=JST.job_fee_worker||99;jobsRender()}
 function jobsRender(){
  const f=$('jb_st').value,r=JP.filter(p=>f==='all'||p.status===f);$('jb_c').textContent=r.length;
  $('jb_list').innerHTML=r.map(p=>{const c=JC[p.id]||{};return `<article class="card" data-id="${p.id}"><div class="body">

@@ -79,7 +79,7 @@
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const CATS=['Construction','Electrician','Plumber','Driver','Mechanic','Shop / Sales','Hotel / Restaurant','Office / Accounts','Farming','Security','Helper / Labour','Teacher / Tutor','Other'];
-let uid=null,tab='job',kind='job',FEE={job:49,worker:99},PAY={mode:'razorpay',upi:'',name:''},CLM={},POSTS=[],CON={},UNL=new Set();
+let uid=null,tab='job',kind='job',FEE={job:49,worker:99},PAY={mode:'upi',upi:'',name:''},CLM={},POSTS=[],CON={},UNL=new Set();
 const qs=new URLSearchParams(location.search);
 const msg=(t,c)=>{$('ms').textContent=t||'';$('ms').className='msg '+(c||'')};
 const opts=(a,all)=>(all?`<option value="">${all}</option>`:'')+a.map(x=>`<option>${esc(x)}</option>`).join('');
@@ -96,7 +96,7 @@ async function setSession(s){const u=s&&s.user;$('gate').hidden=!!u;$('app').hid
  await refresh();
  const o=qs.get('open');if(o){const p=POSTS.find(x=>x.id===o);if(p){show(p.kind,true);setTimeout(()=>{const el=$('p'+o);el&&el.scrollIntoView({behavior:'smooth',block:'center'})},200)}else show('job',true)}}
 async function loadFees(){const{data}=await sb.from('settings').select('key,value').in('key',['job_fee_job','job_fee_worker','pay_mode','upi_id','upi_name']);
- (data||[]).forEach(r=>{if(r.key==='pay_mode')PAY.mode=r.value==='upi'?'upi':'razorpay';else if(r.key==='upi_id')PAY.upi=r.value||'';else if(r.key==='upi_name')PAY.name=r.value||'';else{const n=Number(r.value);if(n>0)FEE[r.key==='job_fee_job'?'job':'worker']=n}})}
+ (data||[]).forEach(r=>{if(r.key==='pay_mode')PAY.mode=r.value==='razorpay'?'razorpay':'upi';else if(r.key==='upi_id')PAY.upi=r.value||'';else if(r.key==='upi_name')PAY.name=r.value||'';else{const n=Number(r.value);if(n>0)FEE[r.key==='job_fee_job'?'job':'worker']=n}})}
 async function loadPlaces(){const{data}=await sb.from('places').select('name').eq('active',true).order('name');$('pl').innerHTML=(data||[]).map(p=>`<option value="${esc(p.name)}">`).join('')}
 
 async function refresh(){

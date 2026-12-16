@@ -1,6 +1,6 @@
 -- Run once in Supabase > SQL Editor (after schema_v19_jobs.sql)
 -- Direct UPI mode: admin sets his own UPI ID, customer pays in any UPI app, sends the UTR number, admin confirms.
-insert into settings (key, value) values ('pay_mode', 'razorpay') on conflict do nothing;  -- 'razorpay' = auto confirm, 'upi' = direct to admin UPI ID
+insert into settings (key, value) values ('pay_mode', 'upi') on conflict do nothing;  -- 'razorpay' = auto confirm, 'upi' = direct to admin UPI ID
 insert into settings (key, value) values ('upi_id', '')           on conflict do nothing;
 insert into settings (key, value) values ('upi_name', '')         on conflict do nothing;
 
@@ -66,4 +66,5 @@ begin
   update job_upi_claims set status = 'approved', reviewed_at = now() where id = cid;
 end $$;
 grant execute on function approve_upi_claim(uuid) to authenticated;
+update settings set value = 'upi' where key = 'pay_mode' and value = 'razorpay';  -- no Razorpay: use the admin UPI ID
 notify pgrst, 'reload schema';
