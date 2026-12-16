@@ -78,17 +78,17 @@ Run in Supabase (in order): `schema_v16_alerts.sql`, then `schema_v17_limits_blo
 **Android app (release):** folder `android-app/` (package `com.murugan.busadd`, opens the index page). Build: see `keystore.properties.example`, or run the GitHub workflow "Build App APK (release)".
 
 ## v19: Jobs & Manpower (paid contact unlock, UPI auto-confirm)
-Pages: `/jobs` (public, login needed)   Admin: `/admin-jobs` (same admin login as `/control`)
+Pages: `/jobs` (public, login needed)   Admin: `/admin.html` > **💼 Jobs** tab (same admin login)
 - **Job** post = employer needs workers. **Worker** post = person wants a job. Posting is free, admin approves first.
 - Phone / WhatsApp / address are stored in a separate table (`job_contacts`). The database only shows them to the post owner, the admin, or a user who paid (`job_unlocks`).
-- Fee per unlock: Job post `job_fee_job` (default ₹49), Worker post `job_fee_worker` (default ₹99). Change in `/admin-jobs` > Fees.
+- Fee per unlock: Job post `job_fee_job` (default ₹49), Worker post `job_fee_worker` (default ₹99). Change in admin.html > 💼 Jobs > Unlock fees.
 
 **Setup**
 1. Supabase > SQL Editor: run `schema_v19_jobs.sql`.
 2. Razorpay account (razorpay.com, KYC + bank). Get Key ID + Key Secret (use Test mode first).
 3. Razorpay > Settings > Webhooks > add `https://YOUR-SITE.vercel.app/api/pay-webhook`, events `payment.captured` and `order.paid`, choose a secret.
 4. Vercel > Settings > Environment Variables (then Redeploy): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` (already used by alerts; secret!).
-5. Test: post as one user, approve in `/admin-jobs`, open as another user, press Pay. Check on an Android phone with GPay / PhonePe installed.
+5. Test: post as one user, approve in admin.html > 💼 Jobs, open as another user, press Pay. Check on an Android phone with GPay / PhonePe installed.
 
 **Flow:** Pay button > `/api/job-order` (price read on server) > Razorpay UPI > phone's UPI app > return to `/api/pay-return` (signature checked, contact unlocked) > `/jobs` opens with details visible. `/api/pay-webhook` unlocks as a backup if the customer closes the page.
 Android WebView app: UPI app opening from inside a WebView needs the app to allow `upi://` / intent links; plain Chrome works without this.

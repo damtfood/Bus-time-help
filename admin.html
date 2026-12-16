@@ -28,6 +28,7 @@
 <button type="button" class="tb" data-p="special">🎉 Special</button>
 <button type="button" class="tb" data-p="apps">📱 Apps</button>
 <button type="button" class="tb" data-p="appupd">🔄 App update</button>
+<button type="button" class="tb" data-p="jobs">💼 Jobs <b id="jbd" hidden>0</b></button>
 <button type="button" class="tb" data-p="settings">⚙️ Settings</button>
 <a class="tb" href="admin-help.html">🛺 Auto · Car · Shops ➜</a>
 </nav>
@@ -121,6 +122,18 @@
 </div><p class="row"><button id="x_save">Save special bus</button><button class="ghost" id="x_clr">Clear form</button></p></div></div>
 <div id="xrows"></div>
 </div>
+<div class="tp" id="tp-jobs" hidden>
+<h2>💼 Jobs &amp; Manpower · வேலை &amp; ஆட்கள்</h2>
+<div class="card"><div class="body"><div class="row"><span class="tag" id="jb_s1">Waiting 0</span><span class="tag" id="jb_s2">Paid unlocks 0</span><span class="tag" id="jb_s3">Collected ₹0</span></div></div></div>
+<div class="card"><div class="body"><h3>⚙ Unlock fees (₹) · கட்டணம்</h3>
+<div class="grid"><div><label for="jb_f1">Job seeker pays to see employer contact</label><input id="jb_f1" type="number" min="1" max="5000"></div>
+<div><label for="jb_f2">Employer pays to see worker contact</label><input id="jb_f2" type="number" min="1" max="5000"></div></div>
+<p class="row"><button type="button" id="jb_fs">Save fees</button><a class="ghost" href="/jobs" target="_blank" rel="noopener" style="padding:8px 14px;border-radius:99px;text-decoration:none">Open Jobs page</a></p></div></div>
+<h2>📋 Posts <span class="tag" id="jb_c">0</span></h2>
+<div class="row" style="margin-bottom:6px"><select id="jb_st" aria-label="Status filter" style="max-width:220px"><option value="pending">Waiting</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="closed">Closed</option><option value="all">All</option></select><button type="button" class="ghost" id="jb_re">↻ Refresh</button></div>
+<div id="jb_list"></div>
+<h2>💰 Payments <span class="tag" id="jb_pc">0</span></h2><div id="jb_pay"></div>
+</div>
 <div class="tp" id="tp-settings" hidden>
 <h2>📢 Scrolling text · மேலே ஓடும் செய்தி</h2>
 <div class="card"><div class="body"><label for="tk_t">Text shown at the top of the website</label><input id="tk_t" maxlength="250" placeholder="e.g. Pongal special buses from 12 Jan!">
@@ -180,7 +193,7 @@ let buses=[];
 function msg(t,bad){const m=$('msg');m.textContent=t;m.className=bad?'err':'ok';m.hidden=false;setTimeout(()=>m.hidden=true,4000)}
 let shown=false;
 function show(on){$('login').hidden=on;$('app').hidden=!on;$('out').hidden=!on;if(on===shown)return;shown=on;
-if(on)Promise.allSettled([loadPlaces(),refresh(),loadReq(),loadFb(),loadAds(),loadNts(),loadSt(),loadApps(),loadSp(),loadSubs(),loadSettingsTab()]).then(()=>badges())}
+if(on)Promise.allSettled([loadPlaces(),refresh(),loadReq(),loadFb(),loadAds(),loadNts(),loadSt(),loadApps(),loadSp(),loadSubs(),loadSettingsTab(),loadJobs()]).then(()=>badges())}
 async function verify(){for(let i=0;i<3;i++){const{data,error}=await sb.rpc('is_admin');if(!error)return data?'yes':'no';await new Promise(r=>setTimeout(r,500*(i+1)))}return 'err'}
 async function notAdmin(){localStorage.removeItem('adm_ok');await sb.auth.signOut();show(false);msg('This account is not an admin.',1)}
 async function enter(){const{data:{session}}=await sb.auth.getSession();if(!session)return;const em=session.user.email;const r=await verify();
@@ -360,7 +373,7 @@ $('xrows').onclick=async e=>{const t=e.target.dataset.a;if(!t)return;const id=e.
 if(t==='ed')spForm(sps.find(x=>x.id===id));
 if(t==='dl'&&confirm('Delete this special bus?')){const{error}=await sb.from('special_buses').delete().eq('id',id);error?msg(error.message,1):(msg('Deleted.'),loadSp())}};
 /* ===== tabs ===== */
-const PGS=['inbox','buses','places','ads','notices','special','apps','appupd','settings'];
+const PGS=['inbox','buses','places','ads','notices','special','apps','appupd','jobs','settings'];
 function goTab(p){if(!PGS.includes(p))p='inbox';PGS.forEach(x=>{$('tp-'+x).hidden=x!==p});
  [...$('atabs').querySelectorAll('.tb[data-p]')].forEach(b=>{const on=b.dataset.p===p;b.classList.toggle('on',on);if(on)b.scrollIntoView({inline:'center',block:'nearest'})});
  try{sessionStorage.setItem('adm_tab',p);history.replaceState(null,'','#'+p)}catch(e){}scrollTo({top:0})}
@@ -447,4 +460,35 @@ const rows=Object.keys(UK).map(k=>({key:'upd_'+k,value:String($(UK[k]).value).tr
 const{error}=await sb.from('settings').upsert(rows);error?msg(error.message,1):(msg('Saved. Users see it in about 30 seconds.'),updInfo())};
 $('u_re').onclick=async()=>{const e=String((+uEpoch||0)+1);const{error}=await sb.from('settings').upsert({key:'upd_epoch',value:e});error?msg(error.message,1):(uEpoch=e,msg('Done. Everyone who tapped Later will be asked again.'))};
 $('u_prev').onclick=()=>window.open('/?updpreview=1','_blank');
+/* ===== jobs & manpower (jobs.html) ===== */
+let JP=[],JC={},JPAY=[],JST={};
+async function loadJobs(){
+ const[a,b,c,d]=await Promise.all([sb.from('job_posts').select('*').order('created_at',{ascending:false}).limit(300),sb.from('job_contacts').select('*'),
+  sb.from('job_payments').select('*').order('created_at',{ascending:false}).limit(300),sb.from('settings').select('key,value').in('key',['job_fee_job','job_fee_worker'])]);
+ if(a.error)return msg('Jobs: '+a.error.message+' (run schema_v19_jobs.sql)',1);
+ JP=a.data||[];JC={};(b.data||[]).forEach(x=>JC[x.post_id]=x);JPAY=c.data||[];JST={};(d.data||[]).forEach(x=>JST[x.key]=x.value);
+ const paid=JPAY.filter(x=>x.status==='paid'),wait=JP.filter(p=>p.status==='pending').length;
+ $('jb_s1').textContent='Waiting '+wait;$('jb_s2').textContent='Paid unlocks '+paid.length;
+ $('jb_s3').textContent='Collected ₹'+(paid.reduce((n,x)=>n+x.amount_paise,0)/100).toLocaleString('en-IN');
+ const bd=$('jbd');bd.textContent=wait>99?'99+':wait;bd.hidden=!wait;
+ $('jb_f1').value=JST.job_fee_job||49;$('jb_f2').value=JST.job_fee_worker||99;jobsRender()}
+function jobsRender(){
+ const f=$('jb_st').value,r=JP.filter(p=>f==='all'||p.status===f);$('jb_c').textContent=r.length;
+ $('jb_list').innerHTML=r.map(p=>{const c=JC[p.id]||{};return `<article class="card" data-id="${p.id}"><div class="body">
+<div class="row"><strong>${p.kind==='job'?'💼 Job':'👷 Worker'} · ${esc(p.title)}</strong><span class="tag${p.status==='approved'?'':p.status==='pending'?'':' off'}">${esc(p.status.toUpperCase())}</span></div>
+<p>${esc(p.category)} · 📍 ${esc(p.place)}${p.salary?' · 💰 '+esc(p.salary):''}${p.vacancies?' · 👥 '+p.vacancies:''}</p>${p.description?`<p>${esc(p.description)}</p>`:''}
+<p><b>${esc(c.contact_name||'')}</b> 📞 ${esc(c.phone||'')}${c.whatsapp?' · WA '+esc(c.whatsapp):''}${c.address?' · '+esc(c.address):''}${c.extra?'<br>'+esc(c.extra):''}</p>
+<p class="muted">by ${esc(p.user_name||'')} · ${new Date(p.created_at).toLocaleString('en-IN')}</p>
+<input class="jb_nt" maxlength="200" placeholder="Note / reject reason (optional)" value="${esc(p.admin_note||'')}">
+<div class="row" style="margin-top:8px"><button type="button" class="okb" data-a="approved">Approve</button><button type="button" class="danger" data-a="rejected">Reject</button><button type="button" class="ghost" data-a="closed">Close</button><button type="button" class="ghost" data-a="del">Delete</button></div></div></article>`}).join('')||'<p class="muted">Nothing here.</p>';
+ $('jb_pc').textContent=JPAY.length;
+ $('jb_pay').innerHTML=JPAY.slice(0,60).map(x=>{const p=JP.find(q=>q.id===x.post_id)||{};return `<article class="card"><div class="body"><div class="row"><strong>₹${x.amount_paise/100} · ${esc(x.user_email||'')}</strong><span class="tag${x.status==='paid'?'':' off'}">${esc(x.status.toUpperCase())}</span></div><p>${esc(p.title||'')}</p><p class="muted">${esc(x.rzp_payment_id||x.rzp_order_id)} · ${new Date(x.created_at).toLocaleString('en-IN')}</p></div></article>`}).join('')||'<p class="muted">No payments yet.</p>'}
+$('jb_st').onchange=jobsRender;$('jb_re').onclick=loadJobs;
+$('jb_list').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const card=b.closest('.card'),id=card.dataset.id,a=b.dataset.a;
+ if(a==='del'){if(!confirm('Delete this post and its contact?'))return;const{error}=await sb.from('job_posts').delete().eq('id',id);return error?msg(error.message,1):(msg('Deleted.'),loadJobs())}
+ const note=card.querySelector('.jb_nt').value.trim()||null;
+ const{error}=await sb.from('job_posts').update({status:a,admin_note:note,reviewed_at:new Date().toISOString()}).eq('id',id);
+ error?msg(error.message,1):(msg('Saved: '+a),loadJobs())};
+$('jb_fs').onclick=async()=>{const v=[Math.round(+$('jb_f1').value),Math.round(+$('jb_f2').value)];if(v.some(n=>!(n>=1&&n<=5000)))return msg('Fee must be ₹1 to ₹5000.',1);
+ const{error}=await sb.from('settings').upsert([{key:'job_fee_job',value:String(v[0])},{key:'job_fee_worker',value:String(v[1])}]);error?msg(error.message,1):(msg('Fees saved.'),loadJobs())};
 </script></body></html>
