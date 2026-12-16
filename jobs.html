@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jobs &amp; Manpower · வேலை &amp; ஆட்கள்</title><meta name="theme-color" content="#050C0F">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&family=Noto+Sans+Tamil:wght@400;700&display=swap">
+<link rel="stylesheet" href="premium.css?v=1">
+<style>
+.chip.approved{background:rgba(60,200,120,.18);color:#6fe3a0}.chip.rejected,.chip.closed{background:rgba(255,90,90,.16);color:#ff8a8a}
+.lock{margin-top:10px;padding:12px;border:1px dashed var(--gold2,#E3A92B);border-radius:14px;text-align:center}
+.lock .blur{filter:blur(5px);user-select:none;letter-spacing:2px;margin:0 0 8px}
+.open{margin-top:10px;padding:12px;border-radius:14px;background:rgba(60,200,120,.1);border:1px solid rgba(60,200,120,.4)}
+.open a{color:var(--gold2,#E3A92B);font-weight:700;margin-right:12px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.tags span{font-size:.78rem;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.08)}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+</head><body>
+<div class="aurora"></div>
+<header class="hero">
+<img class="logo" src="logo.png" alt="Logo" width="74" height="74">
+<h1>Jobs &amp; Manpower</h1>
+<p>வேலை வேண்டுமா? ஆள் வேண்டுமா? இங்கே பாருங்கள்</p>
+<div class="badges"><span>🔐 Login</span><span>📲 UPI payment</span><span>🛡 Admin verified</span></div>
+<p style="margin-top:14px"><a href="/" style="color:var(--gold2)">← Back to Bus Timings</a></p>
+</header>
+<main class="shell">
+
+<section id="gate" class="glass center">
+<div style="font-size:2.6rem">🔐</div>
+<h2>Login required · உள்நுழைவு அவசியம்</h2>
+<p style="color:var(--mut)">Sign in with Google to see jobs and workers.</p>
+<button id="gg" class="pulse" style="margin-top:12px">Continue with Google</button>
+<p class="msg" id="gm" role="status"></p>
+</section>
+
+<section id="app" hidden>
+<div class="userbar"><span>Signed in · <b id="un"></b></span><button class="ghost sm" id="lo">Log out</button></div>
+<div class="seg" role="tablist" id="tabs">
+<button type="button" data-t="job" class="on">💼 Jobs · வேலை</button>
+<button type="button" data-t="worker">👷 Workers · ஆட்கள்</button>
+<button type="button" data-t="post">➕ Post</button>
+<button type="button" data-t="mine">🧾 Mine</button>
+</div>
+<p class="msg" id="ms" role="status"></p>
+
+<div id="v_list">
+<p id="hint" style="color:var(--mut);margin:6px 4px"></p>
+<div class="g2"><input id="q" type="search" placeholder="Search · தேடுங்கள் (job, place…)" aria-label="Search"><select id="cat" aria-label="Category"></select></div>
+<div id="list"></div>
+</div>
+
+<form id="f" class="glass" hidden autocomplete="off">
+<h2>➕ New post</h2>
+<div class="seg" id="kseg"><button type="button" data-k="job" class="on">💼 I need workers · ஆள் வேண்டும்</button><button type="button" data-k="worker">👷 I want a job · வேலை வேண்டும்</button></div>
+<p style="color:var(--mut);margin:4px 0" id="khelp"></p>
+<label>Title <i>*</i></label><input id="p_title" maxlength="100" placeholder="e.g. Electrician needed / Driver looking for job">
+<div class="g2"><div><label>Category <i>*</i></label><select id="p_cat"></select></div><div><label>Place · ஊர் <i>*</i></label><input id="p_place" list="pl" maxlength="80"></div></div>
+<div class="g2"><div><label>Salary / wage</label><input id="p_sal" maxlength="60" placeholder="₹ 800 per day"></div><div><label id="vl">Vacancies</label><input id="p_vac" type="number" min="1" max="999" value="1"></div></div>
+<label>Details</label><textarea id="p_desc" rows="3" maxlength="600" placeholder="Work, timing, experience…"></textarea>
+<h3 style="margin:14px 0 2px;color:var(--gold2)">🔒 Private contact (shown only to paid viewers)</h3>
+<div class="g2"><div><label>Contact name</label><input id="c_name" maxlength="80"></div><div><label>Phone <i>*</i></label><input id="c_phone" type="tel" maxlength="16" placeholder="98xxxxxxxx"></div></div>
+<div class="g2"><div><label>WhatsApp</label><input id="c_wa" type="tel" maxlength="16"></div><div><label>Address</label><input id="c_addr" maxlength="200"></div></div>
+<label>Extra private details</label><textarea id="c_extra" rows="2" maxlength="300"></textarea>
+<button type="submit" class="full">Send to Admin · அனுப்பு</button>
+<p style="color:var(--mut);font-size:.85rem">Your post is shown after admin approval. Posting is free.</p>
+</form>
+<datalist id="pl"></datalist>
+
+<div id="v_mine" hidden>
+<h2 style="color:var(--gold2);margin:14px 4px 4px">My posts · என் பதிவுகள்</h2><div id="mine"></div>
+<h2 style="color:var(--gold2);margin:22px 4px 4px">Unlocked contacts · திறந்தவை</h2><div id="unl"></div>
+</div>
+</section>
+</main>
+<script src="/api/config"></script>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const CATS=['Construction','Electrician','Plumber','Driver','Mechanic','Shop / Sales','Hotel / Restaurant','Office / Accounts','Farming','Security','Helper / Labour','Teacher / Tutor','Other'];
+let uid=null,tab='job',kind='job',FEE={job:49,worker:99},POSTS=[],CON={},UNL=new Set();
+const qs=new URLSearchParams(location.search);
+const msg=(t,c)=>{$('ms').textContent=t||'';$('ms').className='msg '+(c||'')};
+const opts=(a,all)=>(all?`<option value="">${all}</option>`:'')+a.map(x=>`<option>${esc(x)}</option>`).join('');
+$('cat').innerHTML=opts(CATS,'All categories · எல்லாம்');$('p_cat').innerHTML=opts(CATS);
+
+async function setSession(s){const u=s&&s.user;$('gate').hidden=!!u;$('app').hidden=!u;if(!u){uid=null;return}
+ $('un').textContent=u.user_metadata?.full_name||u.email;if(uid===u.id)return;uid=u.id;
+ const{data:bl}=await sb.rpc('is_blocked');if(bl){$('app').innerHTML='<section class="glass center"><div style="font-size:2.6rem">⛔</div><h2>Account blocked</h2><p style="color:var(--mut)">Please contact the admin.</p></section>';return}
+ await Promise.all([loadFees(),loadPlaces()]);
+ if(qs.get('paid')){const p=qs.get('paid');
+  msg(p==='1'?'✅ Payment received. Contact details unlocked! · பணம் பெறப்பட்டது, விவரங்கள் திறக்கப்பட்டன':p==='pending'?'⏳ Payment is being confirmed. Refresh in a minute.':'❌ Payment not completed. No money is taken if it failed.',p==='1'?'ok':'bad');
+  history.replaceState(null,'',location.pathname)}
+ show(qs.get('open')?null:'job',true);
+ await refresh();
+ const o=qs.get('open');if(o){const p=POSTS.find(x=>x.id===o);if(p){show(p.kind,true);setTimeout(()=>{const el=$('p'+o);el&&el.scrollIntoView({behavior:'smooth',block:'center'})},200)}else show('job',true)}}
+async function loadFees(){const{data}=await sb.from('settings').select('key,value').in('key',['job_fee_job','job_fee_worker']);
+ (data||[]).forEach(r=>{const n=Number(r.value);if(n>0)FEE[r.key==='job_fee_job'?'job':'worker']=n})}
+async function loadPlaces(){const{data}=await sb.from('places').select('name').eq('active',true).order('name');$('pl').innerHTML=(data||[]).map(p=>`<option value="${esc(p.name)}">`).join('')}
+
+async function refresh(){
+ const[a,m,u]=await Promise.all([
+  sb.from('job_posts').select('*').in('status',['approved','pending','rejected','closed']).order('created_at',{ascending:false}).limit(200),
+  sb.from('job_contacts').select('*'),   // RLS returns only own posts + unlocked posts
+  sb.from('job_unlocks').select('post_id').eq('user_id',uid)]);
+ POSTS=a.data||[];CON={};(m.data||[]).forEach(c=>CON[c.post_id]=c);UNL=new Set((u.data||[]).map(x=>x.post_id));render()}
+
+function card(p,mineView){
+ const own=p.user_id===uid,c=CON[p.id],can=own||UNL.has(p.id)&&c;
+ const ph=c?String(c.phone).replace(/[^\d+]/g,''):'',wa=c&&c.whatsapp?String(c.whatsapp).replace(/[^\d]/g,'').replace(/^(\d{10})$/,'91$1'):'';
+ const fee=FEE[p.kind];
+ return `<div class="item" id="p${p.id}"><div class="row" style="margin:0;justify-content:space-between"><h3>${p.kind==='job'?'💼':'👷'} ${esc(p.title)}</h3>${mineView||own?`<span class="chip ${p.status}">${p.status.toUpperCase()}</span>`:''}</div>
+<div class="tags"><span>${esc(p.category)}</span><span>📍 ${esc(p.place)}</span>${p.salary?`<span>💰 ${esc(p.salary)}</span>`:''}${p.vacancies&&p.kind==='job'?`<span>👥 ${p.vacancies}</span>`:''}</div>
+${p.description?`<p>${esc(p.description)}</p>`:''}${p.admin_note?`<p><b>Admin:</b> ${esc(p.admin_note)}</p>`:''}
+<p style="color:var(--mut);font-size:.8rem">${new Date(p.created_at).toLocaleDateString('en-IN')}</p>
+${can&&c?`<div class="open"><b>${esc(c.contact_name||'Contact')}</b><br><a href="tel:${esc(ph)}">📞 ${esc(c.phone)}</a>${wa?`<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}${c.address?`<br>📍 ${esc(c.address)}`:''}${c.extra?`<br>${esc(c.extra)}`:''}</div>`
+ :(own||p.status!=='approved')?'':`<div class="lock"><p class="blur">📞 98•••••••• · 📍 ••••••••</p><button class="pay" data-id="${p.id}">🔓 Pay ₹${fee} via UPI &amp; view details</button><p style="color:var(--mut);font-size:.8rem;margin:6px 0 0">${p.kind==='job'?'Employer phone & address':'Worker phone & address'} · one-time for this post</p></div>`}
+${mineView&&own&&['approved','pending'].includes(p.status)?`<button class="ghost sm cl" data-id="${p.id}" style="margin-top:8px">Close post</button>`:''}</div>`}
+
+function render(){
+ if(tab==='mine'){$('mine').innerHTML=POSTS.filter(p=>p.user_id===uid).map(p=>card(p,true)).join('')||'<p class="empty">No posts yet.</p>';
+  $('unl').innerHTML=POSTS.filter(p=>UNL.has(p.id)&&p.user_id!==uid).map(p=>card(p)).join('')||'<p class="empty">Nothing unlocked yet.</p>';return}
+ if(tab!=='job'&&tab!=='worker')return;
+ const q=$('q').value.trim().toLowerCase(),cat=$('cat').value;
+ const r=POSTS.filter(p=>p.kind===tab&&(p.status==='approved'||p.user_id===uid&&p.status==='pending')&&(!cat||p.category===cat)&&(!q||(p.title+' '+p.place+' '+p.category+' '+(p.description||'')).toLowerCase().includes(q)));
+ $('hint').textContent=tab==='job'?`வேலை வாய்ப்புகள் · phone/address பார்க்க ₹${FEE.job} (UPI)`:`வேலை தேடுபவர்கள் · phone/address பார்க்க ₹${FEE.worker} (UPI)`;
+ $('list').innerHTML=r.map(p=>card(p)).join('')||'<p class="empty">Nothing here yet. · இன்னும் எதுவும் இல்லை</p>'}
+
+function show(t,keep){if(t===null)return;tab=t;if(!keep)msg('');[...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ $('v_list').hidden=!(t==='job'||t==='worker');$('f').hidden=t!=='post';$('v_mine').hidden=t!=='mine';render()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){show(b.dataset.t)}};
+$('q').oninput=$('cat').onchange=render;
+
+function setKind(k){kind=k;[...$('kseg').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ $('khelp').textContent=k==='job'?'நீங்கள் ஆள் தேடுகிறீர்கள் — வேலை தேடுபவர்கள் கட்டணம் செலுத்தி உங்கள் தொடர்பு விவரத்தைப் பார்ப்பார்கள்.':'நீங்கள் வேலை தேடுகிறீர்கள் — ஆள் தேவைப்படுபவர்கள் கட்டணம் செலுத்தி உங்கள் தொடர்பு விவரத்தைப் பார்ப்பார்கள்.';
+ $('vl').textContent=k==='job'?'Vacancies':'Experience (years)'}
+$('kseg').onclick=e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)};setKind('job');
+
+$('f').onsubmit=async e=>{e.preventDefault();const v=id=>$(id).value.trim(),btn=e.submitter||$('f').querySelector('.full');
+ if(v('p_title').length<3||v('p_place').length<2)return msg('Title and place are required.','bad');
+ if(!/^\+?[\d\s-]{8,15}$/.test(v('c_phone')))return msg('Enter a valid phone number.','bad');
+ if(v('c_wa')&&!/^\+?[\d\s-]{8,15}$/.test(v('c_wa')))return msg('Enter a valid WhatsApp number.','bad');
+ btn.disabled=true;msg('Sending…');const id=crypto.randomUUID();
+ try{
+  const a=await sb.from('job_posts').insert({id,kind,title:v('p_title'),category:$('p_cat').value,place:v('p_place'),salary:v('p_sal')||null,vacancies:kind==='job'?(+v('p_vac')||1):null,description:v('p_desc')||null});
+  if(a.error)return msg(a.error.message,'bad');
+  const c=await sb.from('job_contacts').insert({post_id:id,contact_name:v('c_name')||null,phone:v('c_phone'),whatsapp:v('c_wa')||null,address:v('c_addr')||null,extra:v('c_extra')||null});
+  if(c.error){await sb.from('job_posts').delete().eq('id',id);return msg(c.error.message,'bad')}
+  $('f').reset();await refresh();show('mine');msg('✅ Sent to admin. It will appear after approval. · நன்றி!','ok')
+ }catch(x){msg('Network problem. Please try again.','bad')}finally{btn.disabled=false}};
+
+document.addEventListener('click',async e=>{
+ const cl=e.target.closest('.cl');if(cl){if(!confirm('Close this post?'))return;await sb.rpc('close_my_post',{pid:cl.dataset.id});return refresh()}
+ const b=e.target.closest('.pay');if(!b)return;b.disabled=true;msg('Opening payment…');
+ try{
+  const{data:{session}}=await sb.auth.getSession();
+  const r=await fetch('/api/job-order',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({post_id:b.dataset.id})});
+  const o=await r.json();if(!r.ok){msg(o.error||'Payment error','bad');return}
+  if(o.already){msg('');return refresh()}
+  if(!window.Razorpay){msg('Payment window is loading, try again.','bad');return}
+  // UPI first. On a phone Razorpay lists the installed UPI apps (GPay, PhonePe, Paytm…) and opens the chosen app.
+  // After payment Razorpay posts to /api/pay-return, which verifies it and re-opens this page with the contact unlocked.
+  new Razorpay({key:o.key,amount:o.amount,currency:'INR',order_id:o.order_id,name:'Jobs & Manpower',description:'Contact details: '+o.title,
+   prefill:{email:o.email,name:o.name},theme:{color:'#E3A92B'},redirect:true,callback_url:location.origin+'/api/pay-return',
+   method:{upi:true,card:false,netbanking:false,wallet:false,emi:false,paylater:false},
+   config:{display:{blocks:{upi:{name:'Pay with UPI',instruments:[{method:'upi'}]}},sequence:['block.upi'],preferences:{show_default_blocks:false}}},
+   modal:{ondismiss:()=>msg('Payment cancelled.','bad')}}).open();msg('')
+ }catch(x){msg('Network problem. Please try again.','bad')}finally{b.disabled=false}});
+
+$('gg').onclick=()=>{if(window.AndroidBridge){
+ window.onNativeGoogle=async(tok,nonce)=>{const{error}=await sb.auth.signInWithIdToken({provider:'google',token:tok,nonce});if(error){$('gm').textContent='Login failed: '+error.message;$('gm').className='msg bad'}};
+ window.onNativeGoogleError=m=>{$('gm').textContent='Google sign-in cancelled or failed'+(m?' ('+m+')':'');$('gm').className='msg bad'};
+ return AndroidBridge.googleSignIn()}
+ sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error)$('gm').textContent=error.message,$('gm').className='msg bad'})};
+$('lo').onclick=async()=>{await sb.auth.signOut();uid=null;location.reload()};
+sb.auth.getSession().then(({data})=>setSession(data.session));sb.auth.onAuthStateChange((_e,s)=>setTimeout(()=>setSession(s),0));
+</script></body></html>
