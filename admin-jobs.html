@@ -18,6 +18,7 @@
 <p class="msg" id="ms"></p><div id="out"></div><button class="ghost sm" id="lo" style="margin-top:16px">Log out</button>
 </section></main>
 <script src="/api/config"></script>
+<script src="/job-edit.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let tab='pending',P=[],C={},PAY=[],ST={};
@@ -27,16 +28,16 @@ async function init(s){const u=s&&s.user;if(!u){$('lg').hidden=false;$('app').hi
  $('lg').hidden=true;$('app').hidden=false;load()}
 async function load(){const[a,b,c,d]=await Promise.all([sb.from('job_posts').select('*').order('created_at',{ascending:false}).limit(300),sb.from('job_contacts').select('*'),
  sb.from('job_payments').select('*').order('created_at',{ascending:false}).limit(300),sb.from('settings').select('key,value').in('key',['job_fee_job','job_fee_worker'])]);
- P=a.data||[];C={};(b.data||[]).forEach(x=>C[x.post_id]=x);PAY=c.data||[];ST={};(d.data||[]).forEach(x=>ST[x.key]=x.value);
- const paid=PAY.filter(x=>x.status==='paid');$('s1').textContent=P.filter(p=>p.status==='pending').length;$('s2').textContent=paid.length;$('s3').textContent='₹'+(paid.reduce((n,x)=>n+x.amount_paise,0)/100).toLocaleString('en-IN');render()}
+ P=(a.data||[]).filter(p=>!p.deleted_at);C={};(b.data||[]).forEach(x=>C[x.post_id]=x);PAY=c.data||[];ST={};(d.data||[]).forEach(x=>ST[x.key]=x.value);
+ const paid=PAY.filter(x=>x.status==='paid');$('s1').textContent=P.filter(p=>p.status==='pending'||p.delete_requested_at).length;$('s2').textContent=paid.length;$('s3').textContent='₹'+(paid.reduce((n,x)=>n+x.amount_paise,0)/100).toLocaleString('en-IN');render()}
 function post(p){const c=C[p.id]||{};return `<div class="item"><div class="row" style="margin:0;justify-content:space-between"><h3>${p.kind==='job'?'💼 Job':'👷 Worker'} · ${esc(p.title)}</h3><span class="chip ${p.status}">${p.status.toUpperCase()}</span></div>
 <p>${esc(p.category)} · 📍 ${esc(p.place)} ${p.salary?'· 💰 '+esc(p.salary):''} ${p.vacancies?'· '+p.vacancies:''}</p><p>${esc(p.description||'')}</p>
 <p><b>${esc(c.contact_name||'')}</b> 📞 ${esc(c.phone||'')} ${c.whatsapp?'· WA '+esc(c.whatsapp):''} ${c.address?'· '+esc(c.address):''}</p>
 <p style="color:var(--mut);font-size:.8rem">by ${esc(p.user_name||'')} · ${new Date(p.created_at).toLocaleString('en-IN')}</p>
 <input class="nt" data-id="${p.id}" placeholder="Note / reject reason (optional)" value="${esc(p.admin_note||'')}">
-<div class="row"><button class="ok sm act" data-id="${p.id}" data-s="approved">Approve</button><button class="bad sm act" data-id="${p.id}" data-s="rejected">Reject</button><button class="ghost sm act" data-id="${p.id}" data-s="closed">Close</button><button class="ghost sm del" data-id="${p.id}">Delete</button></div></div>`}
+<div class="row"><button class="ok sm act" data-id="${p.id}" data-s="approved">Approve</button><button class="bad sm act" data-id="${p.id}" data-s="rejected">Reject</button><button class="ghost sm act" data-id="${p.id}" data-s="closed">Close</button><button class="ghost sm del" data-id="${p.id}">Delete</button><button class="ghost sm edt" data-id="${p.id}">✏️ Edit</button></div>${p.delete_requested_at?`<p><b>🗑 User asked to delete this post.</b></p><div class="row"><button class="bad sm del" data-id="${p.id}">Approve delete</button><button class="ghost sm keep" data-id="${p.id}">Keep post</button></div>`:''}</div>`}
 function render(){[...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
- if(tab==='pending')$('out').innerHTML=P.filter(p=>p.status==='pending').map(post).join('')||'<p class="empty">Nothing waiting 🎉</p>';
+ if(tab==='pending')$('out').innerHTML=P.filter(p=>p.status==='pending'||p.delete_requested_at).map(post).join('')||'<p class="empty">Nothing waiting 🎉</p>';
  else if(tab==='all')$('out').innerHTML=P.map(post).join('')||'<p class="empty">No posts.</p>';
  else if(tab==='pay')$('out').innerHTML=PAY.map(x=>{const p=P.find(q=>q.id===x.post_id)||{};return `<div class="item"><div class="row" style="margin:0;justify-content:space-between"><h3>₹${x.amount_paise/100} · ${esc(x.user_email||'')}</h3><span class="chip ${x.status==='paid'?'approved':'pending'}">${x.status.toUpperCase()}</span></div><p>${esc(p.title||'')}</p><p style="color:var(--mut);font-size:.8rem">${esc(x.rzp_payment_id||x.rzp_order_id)} · ${new Date(x.created_at).toLocaleString('en-IN')}</p></div>`}).join('')||'<p class="empty">No payments yet.</p>';
  else $('out').innerHTML=`<form id="ff" class="glass"><h2>⚙ Unlock fees (₹)</h2><label>Job seeker pays to see employer contact</label><input id="f1" type="number" min="1" max="5000" value="${esc(ST.job_fee_job||49)}"><label>Employer pays to see worker contact</label><input id="f2" type="number" min="1" max="5000" value="${esc(ST.job_fee_worker||99)}"><button class="full" style="margin-top:10px">Save fees</button></form>`}
@@ -44,7 +45,10 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;m
 document.addEventListener('click',async e=>{const a=e.target.closest('.act'),d=e.target.closest('.del');
  if(a){const note=document.querySelector(`.nt[data-id="${a.dataset.id}"]`).value.trim()||null;
   const{error}=await sb.from('job_posts').update({status:a.dataset.s,admin_note:note,reviewed_at:new Date().toISOString()}).eq('id',a.dataset.id);if(error)return msg(error.message,'bad');load()}
- if(d){if(!confirm('Delete this post and its contact?'))return;const{error}=await sb.from('job_posts').delete().eq('id',d.dataset.id);if(error)return msg(error.message,'bad');load()}});
+ const ed=e.target.closest('.edt'),k=e.target.closest('.keep');
+ if(ed)return editJob(sb,P.find(p=>p.id===ed.dataset.id),C[ed.dataset.id],load);
+ if(k){const{error}=await sb.from('job_posts').update({delete_requested_at:null}).eq('id',k.dataset.id);if(error)return msg(error.message,'bad');return load()}
+ if(d){if(!confirm('Delete this post and its contact?'))return;const{error}=await sb.from('job_posts').update({deleted_at:new Date().toISOString(),status:'closed',delete_requested_at:null}).eq('id',d.dataset.id);if(error)return msg(error.message,'bad');load()}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='ff')return;e.preventDefault();
  const rows=[{key:'job_fee_job',value:String(Math.round(+$('f1').value))},{key:'job_fee_worker',value:String(Math.round(+$('f2').value))}];
  if(rows.some(r=>!(+r.value>=1&&+r.value<=5000)))return msg('Fee must be ₹1 to ₹5000','bad');

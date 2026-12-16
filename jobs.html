@@ -75,6 +75,7 @@
 </section>
 </main>
 <script src="/api/config"></script>
+<script src="/job-edit.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
@@ -105,7 +106,7 @@ async function refresh(){
   sb.from('job_contacts').select('*'),   // RLS returns only own posts + unlocked posts
   sb.from('job_unlocks').select('post_id').eq('user_id',uid),
   sb.from('job_upi_claims').select('post_id,status,admin_note').eq('user_id',uid).order('created_at')]);
- POSTS=a.data||[];CON={};(m.data||[]).forEach(c=>CON[c.post_id]=c);UNL=new Set((u.data||[]).map(x=>x.post_id));CLM={};(cl.data||[]).forEach(x=>CLM[x.post_id]=x);render()}
+ POSTS=(a.data||[]).filter(p=>!p.deleted_at);CON={};(m.data||[]).forEach(c=>CON[c.post_id]=c);UNL=new Set((u.data||[]).map(x=>x.post_id));CLM={};(cl.data||[]).forEach(x=>CLM[x.post_id]=x);render()}
 
 function card(p,mineView){
  const own=p.user_id===uid,c=CON[p.id],can=own||UNL.has(p.id)&&c;
@@ -117,7 +118,7 @@ ${p.description?`<p>${esc(p.description)}</p>`:''}${p.admin_note?`<p><b>Admin:</
 <p style="color:var(--mut);font-size:.8rem">${new Date(p.created_at).toLocaleDateString('en-IN')}</p>
 ${can&&c?`<div class="open"><b>${esc(c.contact_name||'Contact')}</b><br><a href="tel:${esc(ph)}">📞 ${esc(c.phone)}</a>${wa?`<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}${c.address?`<br>📍 ${esc(c.address)}`:''}${c.extra?`<br>${esc(c.extra)}`:''}</div>`
  :(own||p.status!=='approved')?'':CLM[p.id]&&CLM[p.id].status==='pending'?`<div class="lock"><p>⏳ Payment sent. Admin is confirming it. Details will open here soon. · பணம் சரிபார்க்கப்படுகிறது</p></div>`:`<div class="lock">${CLM[p.id]&&CLM[p.id].status==='rejected'?`<p style="color:#ff8a8a">❌ Last payment was not accepted${CLM[p.id].admin_note?': '+esc(CLM[p.id].admin_note):''}. Please pay again.</p>`:''}<p class="blur">📞 98•••••••• · 📍 ••••••••</p><button class="pay" data-id="${p.id}">🔓 Pay ₹${fee} via UPI &amp; view details</button><p style="color:var(--mut);font-size:.8rem;margin:6px 0 0">${p.kind==='job'?'Employer phone & address':'Worker phone & address'} · one-time for this post</p></div>`}
-${mineView&&own&&['approved','pending'].includes(p.status)?`<button class="ghost sm cl" data-id="${p.id}" style="margin-top:8px">Close post</button>`:''}</div>`}
+${mineView&&own&&['approved','pending'].includes(p.status)?`<button class="ghost sm cl" data-id="${p.id}" style="margin-top:8px">Close post</button>`:''}${mineView&&own?`<button class="ghost sm ed" data-id="${p.id}" style="margin-top:8px">✏️ Edit</button><button class="ghost sm dr" data-id="${p.id}" style="margin-top:8px">${p.delete_requested_at?'↩ Cancel delete request':'🗑 Request delete'}</button>${p.delete_requested_at?'<p>⏳ Delete request sent to admin.</p>':''}`:''}</div>`}
 
 function render(){
  if(tab==='mine'){$('mine').innerHTML=POSTS.filter(p=>p.user_id===uid).map(p=>card(p,true)).join('')||'<p class="empty">No posts yet.</p>';
@@ -153,6 +154,8 @@ $('f').onsubmit=async e=>{e.preventDefault();const v=id=>$(id).value.trim(),btn=
 
 document.addEventListener('click',async e=>{
  const cl=e.target.closest('.cl');if(cl){if(!confirm('Close this post?'))return;await sb.rpc('close_my_post',{pid:cl.dataset.id});return refresh()}
+ const ed=e.target.closest('.ed');if(ed){const p=POSTS.find(x=>x.id===ed.dataset.id);return editJob(sb,p,CON[p.id],async()=>{await refresh();msg('✅ Saved. Sent to admin for approval.','ok')})}
+ const dr=e.target.closest('.dr');if(dr){const p=POSTS.find(x=>x.id===dr.dataset.id),want=!p.delete_requested_at;if(want&&!confirm('Ask admin to delete this post?'))return;const{error}=await sb.rpc('request_delete_my_post',{pid:p.id,want});if(error)return msg(error.message,'bad');return refresh()}
  const b=e.target.closest('.pay');if(!b)return;if(PAY.mode==='upi')return openUpi(b.dataset.id);b.disabled=true;msg('Opening payment…');
  try{
   const{data:{session}}=await sb.auth.getSession();
