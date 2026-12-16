@@ -92,3 +92,6 @@ Pages: `/jobs` (public, login needed)   Admin: `/admin.html` > **💼 Jobs** tab
 
 **Flow:** Pay button > `/api/job-order` (price read on server) > Razorpay UPI > phone's UPI app > return to `/api/pay-return` (signature checked, contact unlocked) > `/jobs` opens with details visible. `/api/pay-webhook` unlocks as a backup if the customer closes the page.
 Android WebView app: UPI app opening from inside a WebView needs the app to allow `upi://` / intent links; plain Chrome works without this.
+
+**v20: Direct UPI mode (your own UPI ID)** - run `schema_v20_upi.sql`. In admin.html > 💼 Jobs > Payment mode choose "My UPI ID", enter your UPI ID + name, Save.
+Customer taps Pay > UPI app opens with amount filled > pays > enters UTR > you press Confirm in the "UPI payments to confirm" list > contact opens for him. Razorpay mode stays available (auto confirm); switch any time.

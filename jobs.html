@@ -43,6 +43,7 @@
 <button type="button" data-t="mine">🧾 Mine</button>
 </div>
 <p class="msg" id="ms" role="status"></p>
+<section id="upibox" class="glass" hidden></section>
 
 <div id="v_list">
 <p id="hint" style="color:var(--mut);margin:6px 4px"></p>
@@ -78,7 +79,7 @@
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const CATS=['Construction','Electrician','Plumber','Driver','Mechanic','Shop / Sales','Hotel / Restaurant','Office / Accounts','Farming','Security','Helper / Labour','Teacher / Tutor','Other'];
-let uid=null,tab='job',kind='job',FEE={job:49,worker:99},POSTS=[],CON={},UNL=new Set();
+let uid=null,tab='job',kind='job',FEE={job:49,worker:99},PAY={mode:'razorpay',upi:'',name:''},CLM={},POSTS=[],CON={},UNL=new Set();
 const qs=new URLSearchParams(location.search);
 const msg=(t,c)=>{$('ms').textContent=t||'';$('ms').className='msg '+(c||'')};
 const opts=(a,all)=>(all?`<option value="">${all}</option>`:'')+a.map(x=>`<option>${esc(x)}</option>`).join('');
@@ -94,16 +95,17 @@ async function setSession(s){const u=s&&s.user;$('gate').hidden=!!u;$('app').hid
  show(qs.get('open')?null:'job',true);
  await refresh();
  const o=qs.get('open');if(o){const p=POSTS.find(x=>x.id===o);if(p){show(p.kind,true);setTimeout(()=>{const el=$('p'+o);el&&el.scrollIntoView({behavior:'smooth',block:'center'})},200)}else show('job',true)}}
-async function loadFees(){const{data}=await sb.from('settings').select('key,value').in('key',['job_fee_job','job_fee_worker']);
- (data||[]).forEach(r=>{const n=Number(r.value);if(n>0)FEE[r.key==='job_fee_job'?'job':'worker']=n})}
+async function loadFees(){const{data}=await sb.from('settings').select('key,value').in('key',['job_fee_job','job_fee_worker','pay_mode','upi_id','upi_name']);
+ (data||[]).forEach(r=>{if(r.key==='pay_mode')PAY.mode=r.value==='upi'?'upi':'razorpay';else if(r.key==='upi_id')PAY.upi=r.value||'';else if(r.key==='upi_name')PAY.name=r.value||'';else{const n=Number(r.value);if(n>0)FEE[r.key==='job_fee_job'?'job':'worker']=n}})}
 async function loadPlaces(){const{data}=await sb.from('places').select('name').eq('active',true).order('name');$('pl').innerHTML=(data||[]).map(p=>`<option value="${esc(p.name)}">`).join('')}
 
 async function refresh(){
- const[a,m,u]=await Promise.all([
+ const[a,m,u,cl]=await Promise.all([
   sb.from('job_posts').select('*').in('status',['approved','pending','rejected','closed']).order('created_at',{ascending:false}).limit(200),
   sb.from('job_contacts').select('*'),   // RLS returns only own posts + unlocked posts
-  sb.from('job_unlocks').select('post_id').eq('user_id',uid)]);
- POSTS=a.data||[];CON={};(m.data||[]).forEach(c=>CON[c.post_id]=c);UNL=new Set((u.data||[]).map(x=>x.post_id));render()}
+  sb.from('job_unlocks').select('post_id').eq('user_id',uid),
+  sb.from('job_upi_claims').select('post_id,status,admin_note').eq('user_id',uid).order('created_at')]);
+ POSTS=a.data||[];CON={};(m.data||[]).forEach(c=>CON[c.post_id]=c);UNL=new Set((u.data||[]).map(x=>x.post_id));CLM={};(cl.data||[]).forEach(x=>CLM[x.post_id]=x);render()}
 
 function card(p,mineView){
  const own=p.user_id===uid,c=CON[p.id],can=own||UNL.has(p.id)&&c;
@@ -114,7 +116,7 @@ function card(p,mineView){
 ${p.description?`<p>${esc(p.description)}</p>`:''}${p.admin_note?`<p><b>Admin:</b> ${esc(p.admin_note)}</p>`:''}
 <p style="color:var(--mut);font-size:.8rem">${new Date(p.created_at).toLocaleDateString('en-IN')}</p>
 ${can&&c?`<div class="open"><b>${esc(c.contact_name||'Contact')}</b><br><a href="tel:${esc(ph)}">📞 ${esc(c.phone)}</a>${wa?`<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}${c.address?`<br>📍 ${esc(c.address)}`:''}${c.extra?`<br>${esc(c.extra)}`:''}</div>`
- :(own||p.status!=='approved')?'':`<div class="lock"><p class="blur">📞 98•••••••• · 📍 ••••••••</p><button class="pay" data-id="${p.id}">🔓 Pay ₹${fee} via UPI &amp; view details</button><p style="color:var(--mut);font-size:.8rem;margin:6px 0 0">${p.kind==='job'?'Employer phone & address':'Worker phone & address'} · one-time for this post</p></div>`}
+ :(own||p.status!=='approved')?'':CLM[p.id]&&CLM[p.id].status==='pending'?`<div class="lock"><p>⏳ Payment sent. Admin is confirming it. Details will open here soon. · பணம் சரிபார்க்கப்படுகிறது</p></div>`:`<div class="lock">${CLM[p.id]&&CLM[p.id].status==='rejected'?`<p style="color:#ff8a8a">❌ Last payment was not accepted${CLM[p.id].admin_note?': '+esc(CLM[p.id].admin_note):''}. Please pay again.</p>`:''}<p class="blur">📞 98•••••••• · 📍 ••••••••</p><button class="pay" data-id="${p.id}">🔓 Pay ₹${fee} via UPI &amp; view details</button><p style="color:var(--mut);font-size:.8rem;margin:6px 0 0">${p.kind==='job'?'Employer phone & address':'Worker phone & address'} · one-time for this post</p></div>`}
 ${mineView&&own&&['approved','pending'].includes(p.status)?`<button class="ghost sm cl" data-id="${p.id}" style="margin-top:8px">Close post</button>`:''}</div>`}
 
 function render(){
@@ -151,7 +153,7 @@ $('f').onsubmit=async e=>{e.preventDefault();const v=id=>$(id).value.trim(),btn=
 
 document.addEventListener('click',async e=>{
  const cl=e.target.closest('.cl');if(cl){if(!confirm('Close this post?'))return;await sb.rpc('close_my_post',{pid:cl.dataset.id});return refresh()}
- const b=e.target.closest('.pay');if(!b)return;b.disabled=true;msg('Opening payment…');
+ const b=e.target.closest('.pay');if(!b)return;if(PAY.mode==='upi')return openUpi(b.dataset.id);b.disabled=true;msg('Opening payment…');
  try{
   const{data:{session}}=await sb.auth.getSession();
   const r=await fetch('/api/job-order',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({post_id:b.dataset.id})});
@@ -167,6 +169,26 @@ document.addEventListener('click',async e=>{
    modal:{ondismiss:()=>msg('Payment cancelled.','bad')}}).open();msg('')
  }catch(x){msg('Network problem. Please try again.','bad')}finally{b.disabled=false}});
 
+
+/* ---- direct UPI mode: pay to the admin's UPI ID, send the UTR, admin confirms ---- */
+function openUpi(id){const p=POSTS.find(x=>x.id===id);if(!p)return;
+ if(!PAY.upi)return msg('Payment is not set up yet. Please try later.','bad');
+ const fee=FEE[p.kind],link=`upi://pay?pa=${encodeURIComponent(PAY.upi)}&pn=${encodeURIComponent(PAY.name||'Jobs')}&am=${fee}.00&cu=INR&tn=${encodeURIComponent('Job '+id.slice(0,8))}`;
+ const box=$('upibox');box.hidden=false;box.dataset.id=id;
+ box.innerHTML=`<h2>📲 Pay ₹${fee} by UPI</h2><p><b>${esc(p.title)}</b></p>
+<a href="${link}" class="btn full" style="display:block;text-align:center;text-decoration:none;padding:12px;border-radius:99px;background:#E3A92B;color:#1a1200;font-weight:800">Open UPI app · Pay ₹${fee}</a>
+<p style="color:var(--mut)">GPay / PhonePe / Paytm open aagum. Illana indha UPI ID-ku pay pannunga:<br><b id="ub_id">${esc(PAY.upi)}</b> <button type="button" class="ghost sm" id="ub_cp">Copy</button></p>
+<label>Payment aana piragu UTR / Transaction ID (12 digit) <i>*</i></label><input id="ub_utr" maxlength="30" inputmode="text" placeholder="e.g. 412345678901" autocomplete="off">
+<div class="row"><button type="button" id="ub_go">✅ I have paid · பணம் செலுத்தினேன்</button><button type="button" class="ghost" id="ub_x">Cancel</button></div>
+<p style="color:var(--mut);font-size:.85rem">Admin check panni confirm pannina piragu contact details thaanaaga open aagum.</p>`;
+ box.scrollIntoView({behavior:'smooth',block:'center'})}
+$('upibox').onclick=async e=>{const t=e.target;
+ if(t.id==='ub_x'){$('upibox').hidden=true}
+ if(t.id==='ub_cp'){try{await navigator.clipboard.writeText(PAY.upi);t.textContent='Copied'}catch(x){}}
+ if(t.id==='ub_go'){const utr=$('ub_utr').value.trim();if(!/^[0-9A-Za-z]{8,30}$/.test(utr))return msg('Enter the UTR / transaction ID from your UPI app.','bad');
+  t.disabled=true;const{error}=await sb.from('job_upi_claims').insert({post_id:$('upibox').dataset.id,utr});t.disabled=false;
+  if(error)return msg(/duplicate|unique/i.test(error.message)?'This UTR was already used.':error.message,'bad');
+  $('upibox').hidden=true;msg('✅ Sent. Admin will confirm and your details will open. · நன்றி','ok');refresh()}};
 $('gg').onclick=()=>{if(window.AndroidBridge){
  window.onNativeGoogle=async(tok,nonce)=>{const{error}=await sb.auth.signInWithIdToken({provider:'google',token:tok,nonce});if(error){$('gm').textContent='Login failed: '+error.message;$('gm').className='msg bad'}};
  window.onNativeGoogleError=m=>{$('gm').textContent='Google sign-in cancelled or failed'+(m?' ('+m+')':'');$('gm').className='msg bad'};
