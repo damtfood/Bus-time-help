@@ -194,14 +194,18 @@ const url=u=>/^https?:\/\//i.test(u||'')?u:'';
 const AI={android:'🤖',windows:'🪟',ios:'🍎',other:'📥'};
 function loadApps(a,st){const el=$('alk');if(!el)return;const w=(st||[]).find(r=>r.key==='upd_show_web'),hideA=!!window.AndroidBridge||(w&&w.value==='0');const L=(a||[]).filter(x=>url(x.url)&&!(hideA&&x.platform==='android'));el.hidden=!L.length;
 el.innerHTML=L.map(x=>`<a href="${esc(url(x.url))}" target="_blank" rel="noopener noreferrer" download><span class="ai">${AI[x.platform]||'📥'}</span> ${esc(x.label)} <span class="dl">⬇</span></a>`).join('')}
-function appInfo(){const b=window.AndroidBridge;if(!b)return null;let code=null;
+function appInfo(){const b=window.AndroidBridge;
+if(!b){/* very old app builds have no AndroidBridge: detect the Android WebView (UA has "; wv)"), but not Facebook / Instagram etc. */
+ const ua=navigator.userAgent;if(/Android/i.test(ua)&&/; wv\)/.test(ua)&&!/FBAN|FBAV|Instagram|Snapchat|Line\/|Twitter|MicroWebView|MicroMessenger|GSA\//i.test(ua)){const m=/BusApp\/(\d+)/i.exec(ua);return{code:m?+m[1]:null,old:true,legacy:true}}
+ return null}
+let code=null;
 try{if(typeof b.getVersionCode==='function')code=+b.getVersionCode()}catch(e){}
 if(code==null||isNaN(code)){const m=/BusApp\/(\d+)/i.exec(navigator.userAgent);code=m?+m[1]:null}
 return{code,old:typeof b.syncAlerts!=='function'}}
 function checkUpdate(d){const m=Object.fromEntries((d.settings||[]).map(r=>[r.key,r.value])),pv=/[?&]updpreview=1/.test(location.search),a=appInfo(),mode=m.upd_mode||'optional';
 if(!pv&&(!a||mode==='off'))return;
 const min=parseInt(m.upd_min_code||m.app_min_code||'0',10)||0,latest=parseInt(m.upd_latest_code||'0',10)||0,tg=m.upd_target||'both';
-const isOld=!!(a&&a.old),isBelow=!!(a&&a.code!=null&&min>0&&a.code<min),isAll=!!a&&(latest>0?(a.code==null||a.code<latest):true);
+const isOld=!!(a&&a.old),isBelow=!!(a&&min>0&&(a.code!=null?a.code<min:a.legacy)),isAll=!!a&&(latest>0?(a.code==null||a.code<latest):true);
 const need=pv||(tg==='old'?isOld:tg==='below'?isBelow:tg==='all'?isAll:(isOld||isBelow));
 if(!need)return;
 const force=mode==='force'&&!pv,ep=m.upd_epoch||'0';
