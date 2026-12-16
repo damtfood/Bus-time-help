@@ -192,3 +192,15 @@ header.top .clock{margin-top:12px}
 .plc ul{z-index:60;background:#0E1F26;border-color:#E3A92B}
 .plc li.on,.plc li:hover{background:#2a2410}
 .plc li{color:#EAF2F1}
+
+/* update popup: fit the screen, scroll inside, smaller text */
+#upd{align-items:center;padding:10px}
+#upd .ub{max-width:400px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 16px calc(12px + env(safe-area-inset-bottom,0px));border-radius:22px}
+#upd .ui{font-size:1.8rem}
+#upd h2{font-size:1.1rem;margin:4px 0 2px}
+#upd p{font-size:.84rem;margin:4px 0}
+#upd .un{font-size:.8rem;margin:6px 0 0}
+#upd a{padding:10px;margin-top:8px;font-size:.88rem}
+#upd ol{font-size:.76rem;margin:8px 0 0;padding-left:20px}
+#upd .ul{margin-top:6px;min-height:34px;font-size:.84rem}
+#upd .ulk{font-size:.66rem;color:#8FA7AA;word-break:break-all;user-select:all;margin:6px 0 0;max-height:2.8em;overflow:hidden}
