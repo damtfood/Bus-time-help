@@ -136,7 +136,7 @@
 <p class="row"><button type="button" id="jb_ps">Save payment mode</button></p></div></div>
 <h2>💳 UPI payments to confirm <span class="tag" id="jb_uc">0</span></h2><div id="jb_claims"></div>
 <h2>📋 Posts <span class="tag" id="jb_c">0</span></h2>
-<div class="row" style="margin-bottom:6px"><select id="jb_st" aria-label="Status filter" style="max-width:220px"><option value="pending">Waiting</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="closed">Closed</option><option value="all">All</option></select><button type="button" class="ghost" id="jb_re">↻ Refresh</button></div>
+<div class="row" style="margin-bottom:6px"><select id="jb_st" aria-label="Status filter" style="max-width:220px"><option value="live">Waiting + Approved</option><option value="pending">Waiting</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="closed">Closed</option><option value="all">All</option></select><button type="button" class="ghost" id="jb_re">↻ Refresh</button></div>
 <div id="jb_list"></div>
 <h2>💰 Payments <span class="tag" id="jb_pc">0</span></h2><div id="jb_pay"></div>
 </div>
@@ -481,7 +481,7 @@ async function loadJobs(){
  const bd=$('jbd');bd.textContent=wait>99?'99+':wait;bd.hidden=!wait;
  $('jb_pm').value=JST.pay_mode==='razorpay'?'razorpay':'upi';$('jb_ui').value=JST.upi_id||'';$('jb_un').value=JST.upi_name||'';$('jb_f1').value=JST.job_fee_job||49;$('jb_f2').value=JST.job_fee_worker||99;jobsRender()}
 function jobsRender(){
- const f=$('jb_st').value,r=JP.filter(p=>f==='all'||p.status===f||f==='pending'&&p.delete_requested_at);$('jb_c').textContent=r.length;
+ const f=$('jb_st').value,r=JP.filter(p=>f==='all'||p.status===f||f==='pending'&&p.delete_requested_at||f==='live'&&(p.status==='pending'||p.status==='approved'||p.delete_requested_at));$('jb_c').textContent=r.length;
  $('jb_list').innerHTML=r.map(p=>{const c=JC[p.id]||{};return `<article class="card" data-id="${p.id}"><div class="body">
 <div class="row"><strong>${p.kind==='job'?'💼 Job':'👷 Worker'} · ${esc(p.title)}</strong><span class="tag${p.status==='approved'?'':p.status==='pending'?'':' off'}">${esc(p.status.toUpperCase())}</span></div>
 <p>${esc(p.category)} · 📍 ${esc(p.place)}${p.salary?' · 💰 '+esc(p.salary):''}${p.vacancies?' · 👥 '+p.vacancies:''}</p>${p.description?`<p>${esc(p.description)}</p>`:''}
