@@ -15,6 +15,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 </head><body>
 <div class="aurora"></div>
 <header class="hero">
@@ -176,14 +177,19 @@ document.addEventListener('click',async e=>{
 /* ---- direct UPI mode: pay to the admin's UPI ID, send the UTR, admin confirms ---- */
 function openUpi(id){const p=POSTS.find(x=>x.id===id);if(!p)return;
  if(!PAY.upi)return msg('Payment is not set up yet. Please try later.','bad');
- const fee=FEE[p.kind],link=`upi://pay?pa=${encodeURIComponent(PAY.upi)}&pn=${encodeURIComponent(PAY.name||'Jobs')}&am=${fee}.00&cu=INR&tn=${encodeURIComponent('Job '+id.slice(0,8))}`;
+ const fee=FEE[p.kind],plain=`upi://pay?pa=${encodeURIComponent(PAY.upi)}&pn=${encodeURIComponent(PAY.name||'Jobs')}`;
  const box=$('upibox');box.hidden=false;box.dataset.id=id;
  box.innerHTML=`<h2>📲 Pay ₹${fee} by UPI</h2><p><b>${esc(p.title)}</b></p>
-<a href="${link}" class="btn full" style="display:block;text-align:center;text-decoration:none;padding:12px;border-radius:99px;background:#E3A92B;color:#1a1200;font-weight:800">Open UPI app · Pay ₹${fee}</a>
-<p style="color:var(--mut)">GPay / PhonePe / Paytm open aagum. Illana indha UPI ID-ku pay pannunga:<br><b id="ub_id">${esc(PAY.upi)}</b> <button type="button" class="ghost sm" id="ub_cp">Copy</button></p>
+<p style="color:var(--mut);font-size:.9rem">Security reason-nala sila UPI app direct amount link-ai block pannum. Adhunaala indha UPI ID / QR-ku <b>₹${fee}</b> neradiyaa anuppunga.</p>
+<div style="text-align:center"><div id="ub_qr" style="display:inline-block;background:#fff;padding:8px;border-radius:12px"></div></div>
+<p style="text-align:center">UPI ID: <b id="ub_id" style="user-select:all">${esc(PAY.upi)}</b> <button type="button" class="ghost sm" id="ub_cp">Copy</button></p>
+<p style="text-align:center;font-weight:800">Amount: ₹${fee}</p>
+<a href="${plain}" class="btn full" style="display:block;text-align:center;text-decoration:none;padding:12px;border-radius:99px;background:#E3A92B;color:#1a1200;font-weight:800">Open UPI app · ₹${fee} type pannunga</a>
+<p style="color:var(--mut);font-size:.85rem">Steps: UPI ID copy pannunga > GPay / PhonePe / Paytm-la "Pay to UPI ID" > ₹${fee} pottu pay pannunga. QR-ai vera mobile-la scan pannalaam.</p>
 <label>Payment aana piragu UTR / Transaction ID (12 digit) <i>*</i></label><input id="ub_utr" maxlength="30" inputmode="text" placeholder="e.g. 412345678901" autocomplete="off">
 <div class="row"><button type="button" id="ub_go">✅ I have paid · பணம் செலுத்தினேன்</button><button type="button" class="ghost" id="ub_x">Cancel</button></div>
 <p style="color:var(--mut);font-size:.85rem">Admin check panni confirm pannina piragu contact details thaanaaga open aagum.</p>`;
+ try{if(window.QRCode)new QRCode($('ub_qr'),{text:plain,width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(x){}
  box.scrollIntoView({behavior:'smooth',block:'center'})}
 $('upibox').onclick=async e=>{const t=e.target;
  if(t.id==='ub_x'){$('upibox').hidden=true}
